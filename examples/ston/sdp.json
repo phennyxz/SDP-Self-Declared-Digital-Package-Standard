@@ -1,0 +1,24 @@
+{
+  "sdpVersion": "0.1",
+  "id": "org.example.ston-demo",
+  "name": "Demonstração STON",
+  "version": "0.1.0",
+  "kind": "music",
+  "purpose": "Intercâmbio de uma composição de demonstração",
+  "creator": {
+    "id": "example.author",
+    "name": "Example Author"
+  },
+  "profiles": [
+    {
+      "id": "org.scripton.ston",
+      "version": "0.1",
+      "config": {
+        "entry": "payload/composicao.scripton",
+        "languageVersion": "0.1-alpha",
+        "languageRevision": "b1af3f1021e6ef35c480b1957218e99b85623125",
+        "resources": []
+      }
+    }
+  ]
+}
