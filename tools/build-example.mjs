@@ -1,21 +1,9 @@
-import { readFileSync, writeFileSync, readdirSync } from 'node:fs';
+import { readFileSync, writeFileSync } from 'node:fs';
 import { createHash } from 'node:crypto';
 const hash = b => createHash('sha256').update(b).digest('hex');
-const ston = process.argv[2] === 'ston';
-if (process.argv[2] && !ston) throw Error('Usage: node tools/build-example.mjs [ston]');
-const source = ston ? 'examples/ston' : 'examples/minimal';
-const target = ston ? 'examples/minimal.ston' : 'examples/minimal.sdp';
-const files = [];
-function collect(dir, prefix = '') {
-  for (const entry of readdirSync(dir, {withFileTypes:true})) {
-    const path = prefix + entry.name;
-    if (entry.isDirectory()) collect(dir+'/'+entry.name, path+'/');
-    else if (entry.isFile()) files.push([path, readFileSync(dir+'/'+entry.name)]);
-    else throw Error('Unsupported source entry: '+path);
-  }
-}
-collect(source);
-files.sort(([a],[b])=>Buffer.compare(Buffer.from(a),Buffer.from(b)));
+const manifest = readFileSync('examples/minimal/sdp.json');
+const payload = readFileSync('examples/minimal/payload/mensagem.txt');
+const files = [['payload/mensagem.txt',payload],['sdp.json',manifest]];
 const integrity = Buffer.from(JSON.stringify({sdpVersion:'0.1',algorithm:'sha256',files:files.map(([path,b])=>({path,size:b.length,sha256:hash(b)}))},null,2)+'\n');
 files.push(['integrity.json',integrity]);
 const out=[]; const locals=[]; const central=[];
@@ -30,4 +18,4 @@ const c=[];push32(c,0x02014b50);push16(c,0x0314);push16(c,20);push16(c,0x0800);p
 central.push(Buffer.from(c),name);offset+=l.length+name.length+b.length;
 }
 const cen=Buffer.concat(central),end=[];push32(end,0x06054b50);push16(end,0);push16(end,0);push16(end,files.length);push16(end,files.length);push32(end,cen.length);push32(end,offset);push16(end,0);
-const zip=Buffer.concat([...locals,cen,Buffer.from(end)]);writeFileSync(target,zip);console.log('Generated '+target+' ('+zip.length+' bytes)');
+const zip=Buffer.concat([...locals,cen,Buffer.from(end)]);writeFileSync('examples/minimal.sdp',zip);console.log('Generated examples/minimal.sdp ('+zip.length+' bytes)');

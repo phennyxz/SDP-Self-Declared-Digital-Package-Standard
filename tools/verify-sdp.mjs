@@ -79,7 +79,7 @@ function checkSchemaManifest(m) {
     for (const p of m.profiles) if (!exact(p,['id','version','config']) || !/^[a-z0-9]+(?:[._-][a-z0-9]+)+$/.test(p.id) || p.id.length > 160 || !/^\d+\.\d+(?:\.\d+)?$/.test(p.version) || !p.config || Array.isArray(p.config) || typeof p.config !== 'object') fail('Invalid profile');
   }
 }
-export function readVerifiedSDP(zipBytes, keyPem) {
+export function verifySDP(zipBytes, keyPem) {
   if (!Buffer.isBuffer(zipBytes)) zipBytes = Buffer.from(zipBytes);
   if (zipBytes.length > 128 * 1024 * 1024) fail('ZIP too large');
   const fs = entries(zipBytes);
@@ -110,9 +110,8 @@ export function readVerifiedSDP(zipBytes, keyPem) {
       signature = 'valid';
     }
   }
-  return { manifest, files: fs, result: { structure: 'valid', signature, id: manifest.id, kind: manifest.kind, fileCount: listed.length, note: 'Material claims and identity are not verified' } };
+  return { structure: 'valid', signature, id: manifest.id, kind: manifest.kind, fileCount: listed.length, note: 'Material claims and identity are not verified' };
 }
-export function verifySDP(zipBytes, keyPem) { return readVerifiedSDP(zipBytes,keyPem).result; }
 if (process.argv[1] && import.meta.url === new URL('file://' + process.argv[1]).href) {
   try { const file = process.argv[2]; if (!file) fail('Usage: node tools/verify-sdp.mjs FILE.sdp [--public-key PUB.pem]');
     const ki = process.argv.indexOf('--public-key'); const key = ki >= 0 ? readFileSync(process.argv[ki + 1], 'utf8') : undefined;

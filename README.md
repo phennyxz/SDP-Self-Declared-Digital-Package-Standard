@@ -48,7 +48,6 @@ Um SDP pode transportar **jogos, aplicativos, plugins, bibliotecas, documentos, 
 | Tenho uma chave/CA | [Assinatura e identidade](spec/signatures.md), [fronteiras de confiança](docs/03-trust-model.md) |
 | Vou consumir ou distribuir | [Política do portador e incidentes](docs/04-recipient-policy.md) |
 | Vou integrar um jogo com COVIL | [Perfil COVIL](profiles/covil/README.md) |
-| Vou transportar composições Scripton | [Perfil STON](profiles/ston/README.md) |
 | Vim do VLG | [Compatibilidade e migração](docs/05-vlg-migration.md) |
 | Quero contribuir | [Governança](GOVERNANCE.md), [contribuição](CONTRIBUTING.md), [decisões](adr/) |
 

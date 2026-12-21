@@ -9,6 +9,4 @@ Todo perfil deve declarar ID, versão, propriedades exigidas, semântica, modelo
 - [COVIL — jogos e runtime](covil/README.md): contrato de interoperabilidade independente do formato; adaptável a SDP.
 - [Dataset — conteúdo não executável](dataset/README.md): exemplo de perfil de dados estáticos, ainda não normativo.
 
-- [STON — composição musical Scripton](ston/README.md): perfil experimental de intercâmbio musical.
-
 O SDP não exige que qualquer um desses perfis esteja presente.
