@@ -1,80 +1,110 @@
-# STON — perfil musical SDP 0.1
+# STON — perfil SDP de projeto musical 0.1
 
 **Estado:** proposta experimental para revisão, 21/12/2026. 
 **Extensão convencional:** `.ston`. **Perfil:** `org.scripton.ston`, versão `0.1`.
 **Base:** [SDP Core 0.1](../../spec/core-0.1.md).
-A linguagem é definida exclusivamente pela [especificação Scripton](https://github.com/phennyxz/scripton); este perfil não altera sua gramática.
 
-## 1. Finalidade
+## 1. Finalidade e fronteiras
 
-STON é um contêiner ZIP SDP especializado em intercâmbio de composição musical escrita em Scripton, não um codec de áudio, um novo dialeto musical nem um executável. A fonte textual independente continua sendo utilizável fora do pacote (`.scripton` por convenção deste perfil). A extensão não implica conformidade nem registro oficial de MIME.
+STON é um formato de projeto musical portátil, multitrilha, em um contêiner ZIP SDP. A unidade de intercâmbio é o projeto, não uma fonte isolada nem um render de áudio. Um projeto de uma trilha é um caso particular. A linguagem [Scripton](https://github.com/phennyxz/scripton) define exclusivamente a notação musical; STON define empacotamento, organização, vinculação e sincronização de fontes, instrumentos e recursos. Não altera gramática, semântica ou repositório da linguagem. Uma fonte textual `.scripton` continua independente. A extensão não implica registro oficial de MIME.
 
-Três versões são independentes: SDP Core, perfil STON e revisão da linguagem. `sdp.json.version` é uma quarta versão, a da obra/pacote. Não presumir compatibilidade a partir de nomes ou extensões.
+As versões de Core, perfil STON, linguagem e obra (`sdp.json.version`) são independentes.
 
 ## 2. Estrutura normativa experimental
 
-Aplicam-se integralmente os MUST do Core, incluindo ZIP, nomes, inventário SHA-256, limites e assinatura Ed25519 opcional.
+Aplicam-se integralmente todos os MUST do Core, inclusive ZIP, paths, inventário SHA-256, limites e assinatura Ed25519 opcional.
 
 ```text
 composicao.ston
 ├── sdp.json
 ├── integrity.json
-├── signature.json          (opcional)
+├── signature.json           (opcional)
 └── payload/
-    ├── composicao.scripton (fonte principal; nome exemplificativo)
-    ├── resources/         (opcional)
-    └── renders/           (opcional)
+    ├── project.json
+    ├── tracks/
+    │   ├── melodia.scripton
+    │   └── acompanhamento.scripton
+    ├── instruments/
+    │   └── instrumento.json (opcional)
+    └── resources/           (opcional)
 ```
 
-As pastas acima são convenções de caminho, não entradas ZIP de diretório. O manifesto MUST declarar `kind: "music"` e exatamente um item com ID `org.scripton.ston` em `profiles`. Sua versão MUST ser `0.1` para conformidade com esta revisão. Configuração:
+Paths internos são relativos ao ZIP, não ao project.json. Os nomes de pastas são convenções, não entradas ZIP de diretório. O manifesto MUST declarar `kind: "music"` e exatamente um perfil `org.scripton.ston` versão `0.1`. Seu config tem exatamente:
 
 | Campo | Obrigatório | Semântica |
 |---|---|---|
-| `entry` | sim | Path de uma fonte Scripton principal, regular, UTF-8 estrito sem BOM, inventariada, sob `payload/`, com sufixo `.scripton` |
-| `languageVersion` | sim | Identificador de revisão da linguagem, ex.: `0.1-alpha` |
-| `languageRevision` | sim | SHA Git completo lowercase de 40 hex do commit da especificação Scripton utilizado |
-| `resources` | não (default []) | Lista de recursos complementares descritos abaixo |
+| `project` | sim | Path de arquivo JSON de projeto inventariado, sob `payload/`, com extensão `.json` |
+| `languageVersion` | sim | Revisão declarada da linguagem, ex.: `0.1-alpha` |
+| `languageRevision` | sim | SHA Git completo lowercase de 40 hex do commit da especificação Scripton |
+| `resources` | não (default []) | Lista de recursos complementares (seção 4) |
 
-Não há outros campos de configuração neste perfil 0.1. A revisão permite resolver a referência normativa mesmo quando o nome alpha permanece igual. Consumidores MUST distinguir revisão desconhecida de fonte inválida e MUST NOT interpretar silenciosamente com gramática incompatível. Não é necessário acesso online para consumir uma revisão local reconhecida.
+Não há mais uma fonte principal obrigatória; o projeto é a entrada. A revisão de linguagem é comum às fontes nesta versão. Uma revisão desconhecida não é sinônimo de fonte inválida; não interpretar silenciosamente com gramática incompatível, nem exigir rede para revisão já reconhecida localmente.
 
-A fonte é a autoridade sobre a estrutura e a duração musical nominal. A configuração não define andamento, altura, sintaxe ou técnica. Não se inventam atributos musicais ausentes. Metadados gerais (título, autoria declarada, licença, descrição) usam os campos existentes do SDP. A assinatura não comprova autoria jurídica.
+## 3. Documento de projeto
 
-## 3. Recursos complementares
+JSON UTF-8 estrito, sem BOM ou chaves duplicadas. O objeto MUST conter `tracks` (lista não vazia) e pode conter `master` (mixer geral). Não há outros campos nesta revisão.
 
-Cada objeto de `resources` tem exatamente `path`, `role` e `mediaType`, todos strings não vazias. O path MUST estar sob `payload/`, apontar para um arquivo regular inventariado, não ser o entry e ser único. `role` pode ser `instrument`, `sample`, `lyrics`, `metadata`, `render`, `project`, `attachment`. `mediaType` declara a mídia, não certifica o conteúdo. Todos os outros arquivos de payload MUST estar declarados na lista; não são admitidos arquivos fora de payload além dos três arquivos de controle.
+```json
+{
+  "tracks": [
+    {
+      "id": "melodia",
+      "name": "Melodia",
+      "source": "payload/tracks/melodia.scripton",
+      "offset": "0",
+      "instrument": "payload/instruments/instrumento.json",
+      "mix": {"gain": 1, "pan": 0, "mute": false}
+    },
+    {
+      "id": "acompanhamento",
+      "name": "Acompanhamento",
+      "source": "payload/tracks/acompanhamento.scripton",
+      "offset": "1/2"
+    }
+  ],
+  "master": {"gain": 1}
+}
+```
 
-- Instrumentos/timbres, amostras, parâmetros de síntese, documentos de letra, mixer, arranjos, projetos dos editores e renders podem acompanhar a fonte. Um render WAV/OGG não substitui a fonte e é uma realização derivada, não a estrutura normativa.
-- A versão 0.1 transporta esses dados como recursos opacos, sem padronizar associação instrumental U/u, alinhamento de letras, automação de mixer, esquema de projeto multi-faixa ou fidelidade de síntese. Esses contratos exigem revisão/perfil posterior. Nenhum recurso autoriza execução de código.
-- Todo recurso necessário ao perfil deve estar dentro do pacote; uma URL em metadados é informativa, não dependência nem autorização de rede. A ausência de render ou de recursos é válida. Reprodução acústica idêntica em diferentes motores não é garantida. Recursos que um leitor não entende devem ser diagnosticados; editores que reexportam MUST preservá-los ou pedir consentimento explícito antes de descartá-los.
+### Trilhas e sincronização
 
-## 4. Verificação e segurança
+- Cada trilha MUST conter `id` (identificador único no projeto, regex `^[a-z0-9][a-z0-9_-]*$`), `name` (texto não vazio), `source` (path inventariado sob payload, sufixo .scripton, UTF-8 estrito sem BOM, fonte não vazia) e `offset` (segundos racionais exatos não negativos, string de inteiro decimal sem sinal ou fração com denominador inteiro positivo, sem zeros à esquerda, ex.: "0", "2", "1/2"). Frações equivalentes têm mesma posição nominal. Não converter prematuramente para ponto flutuante.
+- Altura, posição e duração de cada evento são determinados pela fonte: cada trilha começa na posição `offset` da origem comum; os eventos internos seguem a resolução nominal Scripton. Trilhas se sobrepõem; a ordem na lista é de apresentação, não concatenação musical. A duração nominal do projeto é o máximo de offset + duração nominal de cada fonte.
+- BPM, UPM, métrica, intenção, expressão e técnicas permanecem na fonte. O projeto não impõe grade, BPM global nem reescreve durações. Se uma fonte não puder resolver tempo físico, o consumidor diagnostica incompatibilidade musical. Intenções temporais e realização acústica não alteram a posição nominal declarada.
+- O mesmo arquivo fonte pode ser reutilizado em várias trilhas. A identidade local de cada trilha permanece distinta.
+- Campos opcionais: `instrument` (path de recurso com role instrument), `attachments` (lista sem duplicatas de paths de recursos declarados), `mix` (ver abaixo). Somente esses campos são permitidos além dos quatro obrigatórios. A ausência de instrumento é válida para leitura/edição da notação; não autoriza inferir timbre normativo. Designações U/u internas são preservadas e não substituídas pela vinculação de projeto. Mapeamentos mais finos de U/u ficam para contrato posterior.
 
-1. Confirmar conformidade Core (incluindo inventário) antes de interpretar conteúdo ou extrair para disco.
-2. Identificar o perfil e validar configuração, referências, declaração integral de payload e codificação da fonte. Não inferir entrada por extensão.
-3. Resolver a revisão declarada e validar a estrutura musical com um interpretador correspondente: distinguir pacote inválido, revisão não suportada e fonte musical inválida. Validade de interpretação acústica é separada.
-4. Verificar assinatura opcional conforme SDP; aplicar reconhecimento de chave e política do recebedor separadamente. Uma alteração na fonte ou recurso invalida o inventário original; reexportar exige recalcular inventário e remover assinatura obsoleta ou assinar novamente.
-5. Recursos são dados não confiáveis: limitar ZIP, profundidade/expansão de árvores, repetições e tempo de interpretação; não executar JS, HTML ativo, scripts, macros, plugins ou binários do pacote, nem buscar URLs automaticamente. Validar tipo e tamanho antes de decodificar mídia; limites de decoder, reprodução e volume são responsabilidade do host.
+### Mixer
 
-## 5. Conformidade e exemplos
+`mix` e `master` são objetos opcionais; aceitam somente `gain` (número JSON finito não negativo, linear; default 1), `pan` (número finito entre -1 e 1; default 0, esquerda/direita), `mute` (booleano; default false). São parâmetros de realização, não de semântica musical. A saída das trilhas alimenta o master. Limites, lei de pan e processamento acústico dependem do motor; não prometem saída idêntica. Efeitos por pista, EQ, automações, solos temporários e roteamento avançado ainda não são padronizados; preservar dados de editor como recursos opacos.
 
-[Exemplo mínimo editável](../../examples/ston/sdp.json) com uma fonte original de demonstração. O pacote pode ser gerado por `node tools/build-example.mjs ston` e verificado estruturalmente por `node tools/verify-sdp.mjs examples/minimal.ston` ou, incluindo o perfil, por `node tools/verify-ston.mjs examples/minimal.ston`.
+## 4. Recursos complementares e instrumentos
 
-| Caso | Resultado esperado |
-|---|---|
-| Fonte + manifesto + inventário, sem recursos/assinatura | Core e STON válidos; assinatura ausente |
-| Fonte e recursos inventariados/declarados | STON válido, compatibilidade de reprodução separada |
-| ZIP genérico renomeado para .ston, sem perfil | Não STON |
-| Entry inexistente ou apontando a render | STON inválido |
-| Perfil repetido, campo extra, revisão malformada | STON inválido |
-| Recurso não declarado, path repetido ou fora de payload | STON inválido |
-| Fonte não UTF-8, BOM ou vazia | STON inválido |
-| Revisão de linguagem bem formada, mas desconhecida | Incompatível para aquele interpretador |
-| Fonte UTF-8 com sintaxe musical inválida | Estrutura de pacote pode ser válida; documento musical inválido |
-| Hash divergente | Core inválido; não interpretar |
-| Assinatura ausente | Core permite; política decide |
+Cada item de `resources` tem exatamente `path`, `role` e `mediaType` (strings não vazias). O path MUST ser único, sob payload, regular, inventariado, distinto do projeto e das fontes. Roles: instrument, sample, lyrics, metadata, render, project, attachment. `project` como role denota somente dados opacos de editor; não substitui o documento principal indicado em config.project. O union de projeto, fontes referenciadas e recursos MUST cobrir todo o payload; nenhum outro arquivo é permitido fora dele além dos controles SDP.
 
-`npm test` contém testes de empacotamento e configuração de referência; não é homologação de interpretador musical, decoder ou segurança de produção.
+Instrumentos são dados separados e reutilizáveis: vários tracks podem apontar ao mesmo recurso sem duplicar sua definição. O perfil garante referência e transporte, não define ainda o schema universal de timbre, sintetizador, banco vocal, alinhamento textual/fonético ou efeitos. Recursos `lyrics` e `sample` podem ser associados via attachments; um render é derivado, não substitui as fontes. Definições opacas precisam ser reconhecidas pelo consumidor antes de realizar som.
 
-## 6. Integração pretendida (não normativa)
+Dependências necessárias devem estar dentro do pacote e redistribuíveis; não incorporar recursos/licenças de terceiros sem autorização. Se um instrumento não puder ser distribuído, não inventar equivalência nem declarar reprodução autocontida: diagnosticar indisponibilidade e permitir edição estrutural separada. URLs são apenas informativas, sem execução/download automático. Consumidor que reexporta MUST preservar conteúdo que não entende ou obter consentimento explícito antes de descarte. Autoria declarada e assinatura não comprovam autoria jurídica.
 
-Caixa e Capela exportam/importam STON preservando a fonte; Batuta pode transportar dados de arranjo; Atril e NOTAL leem a entrada musical; Azimute pode receber STON como recurso de cena; jogos podem executar a fonte por um sintetizador confiável ou usar um render. COVIL Wallet pode assinar/verificar pelo mesmo domínio SDP, sem criar um algoritmo criptográfico STON. Cada consumidor precisa implementar explicitamente o perfil.
+## 5. Validação, segurança e compatibilidade
+
+1. Verificar SDP Core (ZIP, JSON, inventário, limites e assinatura, quando aplicável), antes de interpretar ou extrair. Reconhecimento de chave e aceitação permanecem separados.
+2. Validar perfil, projeto, IDs, paths, offsets, mix, fontes e cobertura integral do payload.
+3. Interpretar cada fonte por revisão reconhecida e verificar tempos nominais; relatar revisão não suportada, fonte inválida, instrumento indisponível ou recurso não reconhecido separadamente.
+4. Reexportação recalcula inventário; remover assinatura obsoleta ou assinar de novo. Não executar scripts/macros/plugins/binários de recursos; limitar ZIP, expansão de árvores, repetição, decoders e volume. Não buscar URLs automaticamente.
+5. Migração da proposta anterior baseada em entry (nunca publicada em main): gerar project.json com uma trilha, offset "0", apontando à fonte original; não tratar simples renomeação como conformidade.
+
+## 6. Exemplo e testes
+
+[Exemplo editável de duas trilhas](../../examples/ston/sdp.json), duas fontes distintas, instrumento compartilhado e início deslocado. Gerar com `node tools/build-example.mjs ston`, verificar Core com `node tools/verify-sdp.mjs examples/minimal.ston` e perfil com `node tools/verify-ston.mjs examples/minimal.ston`.
+
+Testar: projeto de uma e várias trilhas; mesmas fontes/instrumentos compartilhados; offsets fracionários; mix; referência inexistente; ID duplicado; lista vazia; offset/mix inválido; arquivo de payload não declarado; UTF-8 inválido; perfil repetido; ZIP ou hash alterado; assinatura ausente permitida pelo Core. A suíte de referência verifica estrutura, não gramática musical, deduplicação de JSON (limitação do Core/protótipo), áudio, licitude ou segurança de produção.
+
+## 7. Consumidores pretendidos (não normativo)
+
+- Caixa: composição, instrumentos, mixer e exportação/importação sem perdas.
+- Capela: trilhas vocais, letra, intenção/expressão e definições vocais, preservando trilhas não vocais.
+- Saltim: contrato de interoperabilidade e pacote compartilhado; não impor implementação da linguagem nem motor de som.
+- Batuta/Atril podem consumir o projeto futuramente. Azimute e jogos podem usar STON ou render conforme capacidade. Wallet usa assinatura SDP, sem domínio criptográfico novo.
+
+A integração dos editores é uma entrega posterior. Não há alteração a fazer na especificação da linguagem Scripton.
