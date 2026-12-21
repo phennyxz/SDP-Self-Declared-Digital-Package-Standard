@@ -1,0 +1,29 @@
+{
+  "tracks": [
+    {
+      "id": "melodia",
+      "name": "Melodia",
+      "source": "payload/composicao.scripton",
+      "offset": "0",
+      "instrument": "payload/instruments/instrumento.json",
+      "mix": {
+        "gain": 0.8,
+        "pan": -0.2
+      }
+    },
+    {
+      "id": "acompanhamento",
+      "name": "Acompanhamento",
+      "source": "payload/tracks/acompanhamento.scripton",
+      "offset": "1/2",
+      "instrument": "payload/instruments/instrumento.json",
+      "mix": {
+        "gain": 0.6,
+        "pan": 0.2
+      }
+    }
+  ],
+  "master": {
+    "gain": 1
+  }
+}
