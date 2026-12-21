@@ -14,10 +14,16 @@
       "id": "org.scripton.ston",
       "version": "0.1",
       "config": {
-        "entry": "payload/composicao.scripton",
         "languageVersion": "0.1-alpha",
         "languageRevision": "b1af3f1021e6ef35c480b1957218e99b85623125",
-        "resources": []
+        "resources": [
+          {
+            "path": "payload/instruments/instrumento.json",
+            "role": "instrument",
+            "mediaType": "application/json"
+          }
+        ],
+        "project": "payload/project.json"
       }
     }
   ]
